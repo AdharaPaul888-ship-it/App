@@ -1,6 +1,7 @@
 const express = require('express');
 const authRoutes = require('./authRoutes');
 const pinRoutes = require('./pinRoutes');
+const walletRoutes = require('./walletRoutes');
 
 const router = express.Router();
 
@@ -16,8 +17,7 @@ router.get('/health', (_req, res) => {
 router.use('/auth', authRoutes);
 router.use('/pin', pinRoutes);
 
-// Member 2 (F3: Add money, F4: Statement & filters) and Member 3 (F5: Send money, F6: Daily limit & fee)
-// can mount their routers here using `requireAuth` and `requireTransactionPin`:
-// router.use('/wallet', walletRoutes);
+// Member 2 routes (F3: Add money, F4: Statement & filters)
+router.use('/wallet', walletRoutes);
 
 module.exports = router;

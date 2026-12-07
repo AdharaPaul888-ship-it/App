@@ -131,3 +131,33 @@ export const pinApi = {
     });
   },
 };
+
+export const walletApi = {
+  summary() {
+    return apiRequest('/wallet/summary', {
+      method: 'GET',
+      auth: true,
+      handleAuthExpiry: true,
+    });
+  },
+  addMoney({ amount, note }) {
+    return apiRequest('/wallet/add-money', {
+      method: 'POST',
+      body: { amount, note },
+      auth: true,
+      handleAuthExpiry: true,
+    });
+  },
+  statement({ type = 'All', startDate = '', endDate = '', page = 1 } = {}) {
+    const params = new URLSearchParams();
+    if (type) params.set('type', type);
+    if (startDate) params.set('startDate', startDate);
+    if (endDate) params.set('endDate', endDate);
+    params.set('page', String(page));
+    return apiRequest(`/wallet/statement?${params.toString()}`, {
+      method: 'GET',
+      auth: true,
+      handleAuthExpiry: true,
+    });
+  },
+};

@@ -1,6 +1,6 @@
 # Team 2: Mini Digital Wallet (SE331 Lab Final)
 
-Shared skeleton + **Member 1 (F1: Registration & Login, F2: Transaction PIN)** built with **React + Node.js/Express + MongoDB (Mongoose)**.
+Shared skeleton + **Member 1 (F1: Registration & Login, F2: Transaction PIN)** + **Member 2 (F3: Add Money, F4: Statement & Filters)** built with **React + Node.js/Express + MongoDB (Mongoose)** (with automatic zero-setup local SQLite fallback when MongoDB is not running locally).
 
 ## Project Structure
 
@@ -11,7 +11,9 @@ Shared skeleton + **Member 1 (F1: Registration & Login, F2: Transaction PIN)** b
 │   ├── src/
 │   │   ├── app.js                # Express app & route mounting
 │   │   ├── server.js             # Entry point (connects MongoDB, starts HTTP server)
-│   │   ├── config/db.js          # Mongoose connection helper
+│   │   ├── config/
+│   │   │   ├── db.js             # Mongoose connector + automatic local SQLite fallback
+│   │   │   └── sqliteFallback.js # Local SQLite adapter when MongoDB is unavailable
 │   │   ├── models/               # Shared DB schema for whole team
 │   │   │   ├── User.js           # name, email, password_hash, balance, pin_hash, lockout fields
 │   │   │   ├── Transaction.js    # type (Added|Sent|Received), from_user, to_user, amount, fee, created_at, note
@@ -21,22 +23,25 @@ Shared skeleton + **Member 1 (F1: Registration & Login, F2: Transaction PIN)** b
 │   │   │   ├── stubAuth.js       # Stub auth middleware (reads x-user-id / default seeded user)
 │   │   │   └── pinMiddleware.js  # Reusable PIN verify & 30s lockout check (F2 & F5)
 │   │   ├── controllers/
-│   │   │   ├── authController.js # F1 Register, Login, Current User
-│   │   │   └── pinController.js  # F2 Set PIN, Change PIN, Verify PIN, Lock Status
+│   │   │   ├── authController.js   # F1 Register, Login, Current User
+│   │   │   ├── pinController.js    # F2 Set PIN, Change PIN, Verify PIN, Lock Status
+│   │   │   └── walletController.js # F3 Add Money & F4 Statement and Filters
 │   │   ├── routes/
 │   │   │   ├── authRoutes.js
 │   │   │   ├── pinRoutes.js
+│   │   │   ├── walletRoutes.js   # Member 2 routes (/api/wallet/summary, /add-money, /statement)
 │   │   │   └── index.js
 │   │   └── seed/
 │   │       └── seed.js           # Seeds 3 normal users, sample transactions, money_requests
 │   └── tests/
-│       └── member1.test.js       # Integration tests for F1, F2, stub auth, and models
+│       ├── member1.test.js       # Integration tests for F1, F2, stub auth, and models
+│       └── member2.test.js       # Integration tests for F3 Add Money & F4 Statement/Filters
 └── client/                       # React + Vite frontend
     └── src/
         ├── api/client.js         # API client with Bearer token + 401 auto-redirect
         ├── context/AuthContext.jsx # Session state & 10-minute JWT auto-expiry timer
-        ├── components/           # Navbar, ProtectedRoute, PinCountdown
-        └── pages/                # LoginPage, RegisterPage, DashboardPage (F2 PIN UI)
+        ├── components/           # Navbar, ProtectedRoute, AddMoneyPanel, StatementPanel
+        └── pages/                # LoginPage, RegisterPage, DashboardPage (F2, F3, F4 UI)
 ```
 
 ## Quick Start
@@ -45,7 +50,7 @@ Shared skeleton + **Member 1 (F1: Registration & Login, F2: Transaction PIN)** b
    ```bash
    npm run install:all
    ```
-2. **Ensure MongoDB is running** on `mongodb://127.0.0.1:27017/mini_digital_wallet` (or configure `server/.env`).
+2. **Database**: Connects to MongoDB at `MONGODB_URI` if running (`mongodb://127.0.0.1:27017/mini_digital_wallet`), or automatically falls back to a local SQLite store (`server/wallet_local.db`) so it runs without installing MongoDB.
 3. **Seed sample data** (3 normal users + transactions + money requests):
    ```bash
    npm run seed
@@ -60,7 +65,7 @@ Shared skeleton + **Member 1 (F1: Registration & Login, F2: Transaction PIN)** b
    ```
    - Frontend: http://localhost:5173
    - Backend API: http://localhost:5000
-5. **Run Member 1 automated tests**:
+5. **Run all automated tests (Member 1 & Member 2)**:
    ```bash
    npm test
    ```

@@ -1,6 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import Navbar from '../components/Navbar';
-import { pinApi } from '../api/client';
+import AddMoneyPanel from '../components/AddMoneyPanel';
+import StatementPanel from '../components/StatementPanel';
+import { pinApi, walletApi } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 
 export default function DashboardPage() {
@@ -27,9 +29,52 @@ export default function DashboardPage() {
   // Live 30s lockout countdown
   const [blockSecondsLeft, setBlockSecondsLeft] = useState(0);
 
+  // Member 2: Add Money & Statement state
+  const [dailySummary, setDailySummary] = useState(null);
+  const [statement, setStatement] = useState(null);
+  const [stmtLoading, setStmtLoading] = useState(false);
+  const [stmtError, setStmtError] = useState('');
+  const [filters, setFilters] = useState({
+    type: 'All',
+    startDate: '',
+    endDate: '',
+    page: 1,
+  });
+  const [draftDates, setDraftDates] = useState({
+    startDate: '',
+    endDate: '',
+  });
+
+  const loadWalletSummary = useCallback(async () => {
+    try {
+      const res = await walletApi.summary();
+      setDailySummary(res.dailyAddMoney);
+    } catch {
+      // Handled via AuthContext session checks
+    }
+  }, []);
+
+  const loadStatement = useCallback(async (nextFilters) => {
+    setStmtLoading(true);
+    setStmtError('');
+    try {
+      const res = await walletApi.statement(nextFilters);
+      setStatement(res);
+    } catch (err) {
+      setStmtError(err.message);
+    } finally {
+      setStmtLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
     refreshUser().catch(() => {});
-  }, [refreshUser]);
+    loadWalletSummary();
+  }, [refreshUser, loadWalletSummary]);
+
+  useEffect(() => {
+    loadStatement(filters);
+  }, [filters, loadStatement]);
 
   useEffect(() => {
     if (!user?.blockedUntil) {
@@ -141,6 +186,40 @@ export default function DashboardPage() {
       setVerifyingPin(false);
     }
   }
+
+  const handleMoneyAdded = async (res) => {
+    setDailySummary(res.dailyAddMoney);
+    await refreshUser().catch(() => {});
+    setFilters((prev) => ({ ...prev, page: 1 }));
+    await loadStatement({ ...filters, page: 1 });
+  };
+
+  const handleTypeChange = (nextType) => {
+    setFilters((prev) => ({ ...prev, type: nextType, page: 1 }));
+  };
+
+  const handleDateChange = (field, value) => {
+    setDraftDates((prev) => ({ ...prev, [field]: value }));
+  };
+
+  const handleApplyFilters = (e) => {
+    e.preventDefault();
+    setFilters((prev) => ({
+      ...prev,
+      startDate: draftDates.startDate,
+      endDate: draftDates.endDate,
+      page: 1,
+    }));
+  };
+
+  const handleResetFilters = () => {
+    setDraftDates({ startDate: '', endDate: '' });
+    setFilters({ type: 'All', startDate: '', endDate: '', page: 1 });
+  };
+
+  const handlePageChange = (nextPage) => {
+    setFilters((prev) => ({ ...prev, page: nextPage }));
+  };
 
   const isBlocked = blockSecondsLeft > 0 || Boolean(user?.isBlocked);
   const failedAttempts = user?.failedAttempts ?? 0;
@@ -336,20 +415,29 @@ export default function DashboardPage() {
           )}
         </section>
 
-        <section className="team-grid">
-          <div className="card team-card">
-            <p className="eyebrow">Member 2 · Upcoming</p>
-            <h3>F3: Add Money &amp; F4: Statement</h3>
-            <p className="muted">
-              Shared `User` and `Transaction` MongoDB schemas and `requireAuth` middleware are ready for Add Money and Statement integration.
-            </p>
-          </div>
-          <div className="card team-card">
-            <p className="eyebrow">Member 3 · Upcoming</p>
-            <h3>F5: Send Money &amp; F6: Daily Limit &amp; Fee</h3>
-            <p className="muted">
-              Ready to plug into `requireAuth` and `requireTransactionPin` middleware for 4-digit PIN checks and 30-second lockout enforcement.
-            </p>
+        <AddMoneyPanel dailySummary={dailySummary} onMoneyAdded={handleMoneyAdded} />
+
+        <StatementPanel
+          statement={statement}
+          filters={{ ...filters, startDate: draftDates.startDate, endDate: draftDates.endDate }}
+          loading={stmtLoading}
+          error={stmtError}
+          onTypeChange={handleTypeChange}
+          onDateChange={handleDateChange}
+          onApplyFilters={handleApplyFilters}
+          onResetFilters={handleResetFilters}
+          onPageChange={handlePageChange}
+        />
+
+        <section className="card">
+          <div className="section-head">
+            <div>
+              <p className="eyebrow">Member 3 · Upcoming</p>
+              <h3>F5: Send Money &amp; F6: Daily Limit &amp; Fee</h3>
+              <p className="muted">
+                Ready to plug into <code>requireAuth</code> and <code>requireTransactionPin</code> middleware for 4-digit PIN checks and 30-second lockout enforcement.
+              </p>
+            </div>
           </div>
         </section>
       </main>
